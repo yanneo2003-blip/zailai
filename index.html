@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>访谈录：板写的本质与动力 - 2025.12</title>
+    
+    <!-- 预加载核心字体，减少FOIT -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- 引入生成图片和打包ZIP所需的库 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+
+    <style>
+        :root {
+            /* 纯白背景与装饰色 */
+            --bg-body: #FFFFFF;
+            --bg-card: #FFFFFF;
+            
+            /* 氛围光颜色 - 更加柔和高级 */
+            --blob-color-1: rgba(52, 199, 89, 0.12); 
+            --blob-color-2: rgba(0, 122, 255, 0.10); 
+            --blob-color-3: rgba(255, 149, 0, 0.10); 
+
+            /* 文本颜色 */
+            --text-primary: #1D1D1F; 
+            --text-secondary: #86868B;
+            --text-accent: #F5A623; 
+            
+            /* 边框与圆角 */
+            --border-light: rgba(0, 0, 0, 0.06);
+            --shadow-card: 0 16px 40px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0,0,0,0.02);
+            --radius-card: 24px;
+            
+            /* 高亮色 */
+            --highlight-bg: rgba(255, 214, 10, 0.3); 
+
+            /* 字体 */
+            --font-serif: 'Noto Serif SC', serif;
+            --font-sans: 'Noto Sans SC', sans-serif;
+            
+            /* 卡片尺寸基准 (3:4 比例) */
+            --card-width: 375px; /* 稍微加宽以适配移动端常规尺寸 */
+            --card-min-height: 500px; /* 3:4 */
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 100px 20px 60px;
+            display: flex;
+            justify-content: center;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* 氛围光 (优化性能：使用 will-change) */
+        .ambient-light {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        .blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.8;
+            will-change: transform; /* 性能优化 */
+            animation: float 12s infinite ease-in-out alternate;
+        }
+        .blob-1 { width: 600px; height: 600px; background: var(--blob-color-1); top: -10%; left: -10%; }
+        .blob-2 { width: 500px; height: 500px; background: var(--blob-color-2); bottom: -10%; right: -5%; animation-delay: -5s; }
+        .blob-3 { width: 300px; height: 300px; background: var(--blob-color-3); top: 40%; left: 50%; transform: translate(-50%, -50%); animation-duration: 18s; }
+
+        @keyframes float {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(30px, 50px) scale(1.05); }
+        }
+
+        /* 顶部控制栏 */
+        .top-bar {
+            position: fixed;
+            top: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            padding: 8px 8px 8px 24px;
+            border-radius: 100px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.08);
+            border: 1px solid rgba(255,255,255,0.6);
+            width: auto;
+            min-width: 300px;
+            justify-content: space-between;
+            transition: all 0.3s ease;
+        }
+
+        .site-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            white-space: nowrap;
+        }
+        .site-title::before {
+            content: ''; display: block; width: 10px; height: 10px; background: var(--text-accent); border-radius: 50%;
+            box-shadow: 0 0 10px var(--text-accent);
+        }
+
+        .btn-download {
+            background: #000000;
+            color: #fff;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 100px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+        .btn-download:hover {
+            transform: scale(1.04);
+            background: #2c2c2e;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+        }
+        .btn-download:active { transform: scale(0.96); }
+
+        /* 网格容器 */
+        .grid-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 48px;
+            justify-content: center;
+            max-width: 1440px;
+            align-items: flex-start;
+        }
+
+        /* 卡片基础样式 */
+        .card {
+            width: var(--card-width);
+            min-height: var(--card-min-height);
+            height: auto;
+            background: var(--bg-card);
+            border-radius: var(--radius-card);
+            box-shadow: var(--shadow-card);
+            border: 1px solid var(--border-light);
+            padding: 48px 40px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.4s ease;
+            /* 关键：设置背景为纯白，防止截图时出现透明边角 */
+            background-color: #FFFFFF;
+        }
+
+        .card:hover {
+            transform: translateY(-12px) scale(1.01);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.08);
+            z-index: 10;
+        }
+
+        /* 封面卡片 */
+        .card.cover-card {
+            justify-content: space-between;
+        }
+
+        .cover-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #F5F5F7;
+            padding-bottom: 24px;
+            margin-bottom: 24px;
+        }
+
+        .brand {
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            color: var(--text-primary);
+        }
+
+        .meta-tag {
+            font-size: 12px;
+            font-weight: 600;
+            font-family: monospace;
+            background: #F5F5F7;
+            padding: 6px 10px;
+            border-radius: 6px;
+            color: var(--text-secondary);
+        }
+
+        .cover-main h1 {
+            font-family: var(--font-serif);
+            font-size: 38px;
+            font-weight: 700;
+            color: var(--text-primary);
+            line-height: 1.2;
+            margin-bottom: 20px;
+            letter-spacing: -1px;
+        }
+
+        .author-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 40px;
+            padding-top: 24px;
+            border-top: 1px solid #F5F5F7;
+        }
+        .avatar-placeholder {
+            width: 36px; height: 36px;
+            background: linear-gradient(135deg, #F5A623 0%, #F8D346 100%);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            color: #fff; font-size: 14px; font-weight: bold;
+            box-shadow: 0 4px 10px rgba(245, 166, 35, 0.3);
+        }
+        .author-name {
+            font-size: 14px; font-weight: 700; color: var(--text-primary);
+        }
+
+        /* 问答卡片内容 */
+        .question-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 28px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .icon-wrap {
+            width: 32px; height: 32px;
+            color: var(--text-accent);
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(245, 166, 35, 0.1);
+            border-radius: 8px;
+        }
+
+        .question-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+        }
+
+        .answer-body {
+            font-family: var(--font-serif);
+            font-size: 18px;
+            color: #2c2c2e;
+            line-height: 1.85;
+            text-align: justify;
+        }
+
+        .answer-body p { margin-bottom: 24px; }
+
+        .highlight {
+            background: var(--highlight-bg);
+            padding: 2px 6px;
+            border-radius: 6px;
+            /* 确保断行时背景也连续 */
+            -webkit-box-decoration-break: clone;
+            box-decoration-break: clone;
+        }
+
+        .quote-box {
+            margin-top: 32px;
+            padding: 24px 28px;
+            background: #F9F9FB;
+            border-radius: 16px;
+            font-family: var(--font-serif);
+            font-style: italic;
+            color: #555;
+            font-size: 17px;
+            position: relative;
+            line-height: 1.7;
+        }
+        .quote-box::before {
+            content: '“';
+            position: absolute;
+            top: 10px; left: 12px;
+            font-size: 48px;
+            color: rgba(0,0,0,0.06);
+            font-family: serif;
+            line-height: 1;
+        }
+
+        /* SVG Icons */
+        .svg-icon { width: 60%; height: 60%; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+
+        /* Loader */
+        #loading-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.9);
+            backdrop-filter: blur(10px);
+            z-index: 999;
+            display: none;
+            justify-content: center; align-items: center; flex-direction: column;
+            gap: 20px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        #loading-overlay.visible { opacity: 1; }
+        
+        .spinner { width: 50px; height: 50px; border: 4px solid rgba(0,0,0,0.05); border-top-color: var(--text-primary); border-radius: 50%; animation: spin 0.8s cubic-bezier(0.6, 0.2, 0.4, 0.8) infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        .loading-text { font-size: 16px; font-weight: 600; color: var(--text-primary); }
+        .loading-sub { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+
+        @media (max-width: 600px) {
+            :root { --card-width: 90vw; }
+            .top-bar { width: 92%; padding: 8px 16px; }
+            .site-title span { display: none; }
+            body { padding-top: 90px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 背景氛围 -->
+    <div class="ambient-light">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <!-- 顶部悬浮栏 -->
+    <div class="top-bar">
+        <div class="site-title">访谈录 <span>/ 2025.12</span></div>
+        <button class="btn-download" id="dl-btn" onclick="startDownloadProcess()">
+            <svg style="width:16px;height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            下载高清卡片
+        </button>
+    </div>
+
+    <!-- 加载遮罩 -->
+    <div id="loading-overlay">
+        <div class="spinner"></div>
+        <div style="text-align: center;">
+            <div class="loading-text" id="loading-status">准备生成...</div>
+            <div class="loading-sub">Rendering 3x Quality Images</div>
+        </div>
+    </div>
+
+    <div class="grid-container" id="cards-container">
+
+        <!-- Card 1: Cover -->
+        <article class="card cover-card">
+            <div>
+                <div class="cover-top">
+                    <span class="brand">OBSERVATION</span>
+                    <span class="meta-tag">No.01</span>
+                </div>
+                <div class="cover-main">
+                    <h1>关于板写的本质、<br>创作流与动力</h1>
+                    <p style="font-family:var(--font-serif); color:var(--text-secondary); margin-top:16px; font-size: 18px;">从“造字”到“写心”的深度复盘</p>
+                </div>
+            </div>
+            <div class="author-info">
+                <div class="avatar-placeholder">观</div>
+                <div class="author-name">观火斋 · 2025.12</div>
+            </div>
+        </article>
+        
+        <!-- Card 2 -->
+        <article class="card">
+            <div class="question-header">
+                <div class="icon-wrap">
+                    <svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                </div>
+                <span class="question-title">01 定义与区别</span>
+            </div>
+            <div class="answer-body">
+                <p>我认为其实没多大区别。用中性笔也是写字，用 Apple Pencil 也是写字。</p>
+                <p>本质上都是写字，各有优劣。</p>
+            </div>
+        </article>
+
+        <!-- Card 3 -->
+        <article class="card">
+            <div class="question-header">
+                <div class="icon-wrap">
+                    <svg class="svg-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                </div>
+                <span class="question-title">02 创作流程</span>
+            </div>
+            <div class="answer-body">
+                <p>如果是之前的我，会倾向于极尽可能的准备：构思、草稿、搭配粗细墨色。</p>
+                <p>但现在我更偏向后者——<strong>看到内容就写</strong>。当然，“撤回”功能也是应该得合理使用的。</p>
+                <div class="quote-box">
+                    随性发挥总归是表达自己，这是比刻意创作更高级的东西。
+                </div>
+            </div>
+        </article>
+
+        <!-- Card 4 -->
+        <article class="card">
+            <div class="question-header">
+                <div class="icon-wrap">
+                    <svg class="svg-icon" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
+                </div>
+                <span class="question-title">03 动力来源</span>
+            </div>
+            <div class="answer-body">
+                <p>保持随性可以让写字的压力没那么大，<strong>完成比完美更重要</strong>。</p>
+                <p>建议保持影视飓风<span class="highlight">“无限进步”</span>那样的心态：在日常中多看好的作品，审美好起来，内心会极度渴望进步，动力自然出现。</p>
+            </div>
+        </article>
+
+        <!-- Card 5 -->
+        <article class="card">
+            <div class="question-header">
+                <div class="icon-wrap">
+                    <svg class="svg-icon" viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7-3-3z"></path><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path><path d="M2 2l7.586 7.586"></path><circle cx="11" cy="11" r="2"></circle></svg>
+                </div>
+                <span class="question-title">04 工具与笔刷</span>
+            </div>
+            <div class="answer-body">
+                <p>最常用 <strong>Procreate</strong>。试过数位板，手眼不协同很难受。最后买根 Pencil，很方便且很值！</p>
+                <p>基本固定在几根好用的里面循环。<span class="highlight">找到合适自己的笔刷是一件非常难的事情。</span></p>
+            </div>
+        </article>
+
+    </div>
+
+    <script>
+        async function startDownloadProcess() {
+            const loader = document.getElementById('loading-overlay');
+            const statusText = document.getElementById('loading-status');
+            
+            loader.style.display = 'flex';
+            // Force reflow for opacity transition
+            void loader.offsetWidth; 
+            loader.classList.add('visible');
+
+            statusText.innerText = "正在初始化字体...";
+
+            // 1. 等待字体加载（关键：防止中文变成宋体）
+            try {
+                await document.fonts.ready;
+            } catch (e) {
+                console.warn("Font loading check skipped", e);
+            }
+
+            // 2. 准备 ZIP 对象
+            const zip = new JSZip();
+            const cards = Array.from(document.querySelectorAll('.card'));
+            const imgFolder = zip.folder("板写访谈卡片_HD");
+
+            statusText.innerText = `正在高倍渲染 ${cards.length} 张卡片...`;
+
+            try {
+                // 3. 并发生成图片 (Parallel Generation)
+                // 相比串行，这将大幅提升速度
+                const promises = cards.map(async (card, index) => {
+                    const fileName = `Card_${String(index+1).padStart(2, '0')}.png`;
+                    
+                    // html-to-image 配置优化 (GitHub Issues Best Practices)
+                    const blob = await htmlToImage.toBlob(card, {
+                        quality: 1.0,
+                        pixelRatio: 3, // 极限画质：3倍采样 (Retina+)
+                        backgroundColor: '#FFFFFF', // 强制白底，防止边缘锯齿和黑边
+                        cacheBust: false, // 速度优化：设为false利用缓存，除非图片跨域有问题
+                        skipAutoScale: true, // 防止内部缩放逻辑干扰
+                        style: {
+                            // 强制重置样式，防止截图时 Hover 效果或 Transform 导致模糊
+                            transform: 'none', 
+                            boxShadow: 'none', // 移除阴影，让图片更像平面印刷品（可选，这里移除阴影以获得边缘最锐利的切图）
+                            margin: '0'
+                        },
+                        // 显式指定尺寸，防止部分浏览器计算错误
+                        width: card.offsetWidth,
+                        height: card.offsetHeight
+                    });
+
+                    if (blob) {
+                        imgFolder.file(fileName, blob);
+                    }
+                });
+
+                // 等待所有图片生成完毕
+                await Promise.all(promises);
+
+                statusText.innerText = "正在压缩打包...";
+                
+                // 4. 生成 ZIP
+                const content = await zip.generateAsync({type: "blob"});
+                
+                // 5. 触发下载
+                saveAs(content, "观火斋_板写访谈录_2025.12_HD.zip");
+
+            } catch (error) {
+                console.error('Error generating images:', error);
+                alert('图片生成出错，建议使用 Chrome 或 Edge 浏览器重试。');
+            } finally {
+                loader.classList.remove('visible');
+                setTimeout(() => {
+                    loader.style.display = 'none';
+                }, 300);
+            }
+        }
+    </script>
+</body>
+</html>
+
